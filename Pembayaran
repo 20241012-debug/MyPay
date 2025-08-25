@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MyPay</title>
+  <style>
+    :root {
+      --green: #16a34a;
+      --green-dark: #065f46;
+      --bg: #f0fdf4;
+      --text: #064e3b;
+    }
+    * {box-sizing: border-box;margin:0;padding:0;font-family:Arial,sans-serif;}
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><text x="0" y="150" font-size="120" fill="rgba(22,163,74,0.1)">duit</text></svg>');
+      background-repeat: no-repeat;
+      background-position: right bottom;
+      background-size: 300px;
+    }
+    header {background: var(--green);color:white;padding:20px;border-radius:0 0 20px 20px;text-align:center;}
+    .saldo {font-size:1.8rem;font-weight:bold;margin-top:10px;}
+    .toggle-btn {background:white;color:var(--green-dark);border:none;padding:5px 12px;border-radius:8px;cursor:pointer;margin-top:8px;font-size:0.9rem;}
+    .actions,.services {display:grid;gap:15px;margin:20px;}
+    .actions {grid-template-columns: repeat(4,1fr);}
+    .services {grid-template-columns: repeat(3,1fr);}
+    .card {background:white;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,0.1);padding:15px;text-align:center;cursor:pointer;transition:0.2s;}
+    .card:hover {background:var(--green);color:white;transform:translateY(-2px);}
+    .card span {display:block;margin-top:8px;font-weight:600;}
+    /* Modal */
+    .modal {display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);justify-content:center;align-items:center;}
+    .modal-content {background:white;padding:20px;border-radius:12px;width:300px;text-align:center;}
+    .modal-content input {width:100%;padding:8px;margin:10px 0;border:1px solid #ccc;border-radius:8px;}
+    .close-btn,.submit-btn {margin-top:10px;padding:8px 14px;border:none;border-radius:8px;cursor:pointer;}
+    .close-btn {background:#ccc;}
+    .submit-btn {background:var(--green);color:white;}
+    .btn-option {background:#f3f4f6;border:1px solid #ccc;border-radius:8px;padding:8px;margin:5px;cursor:pointer;}
+    .btn-option.selected {background:var(--green);color:white;}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MyPay</h1>
+    <div id="saldo" class="saldo">Rp 0</div>
+    <button class="toggle-btn" onclick="toggleSaldo()">Sembunyikan Saldo</button>
+  </header>
+
+  <section class="actions">
+    <div class="card" onclick="openTopUp()"><span>Isi Saldo</span></div>
+    <div class="card" onclick="openSendMoney()"><span>Kirim Uang</span></div>
+    <div class="card" onclick="transaksi('Minta Uang')"><span>Minta Uang</span></div>
+    <div class="card" onclick="transaksi('Pesan')"><span>Pesan</span></div>
+  </section>
+
+  <section class="services">
+    <div class="card" onclick="openPulsa()"><span>Pulsa & Data</span></div>
+    <div class="card" onclick="transaksi('Listrik')"><span>Listrik</span></div>
+    <div class="card" onclick="transaksi('Air')"><span>Air</span></div>
+    <div class="card" onclick="transaksi('Gas')"><span>Gas</span></div>
+    <div class="card" onclick="transaksi('BPJS')"><span>BPJS</span></div>
+  </section>
+
+  <!-- Modal Isi Saldo -->
+  <div id="topUpModal" class="modal">
+    <div class="modal-content">
+      <h3>Isi Saldo</h3>
+      <input type="number" id="topUpAmount" placeholder="Masukkan jumlah">
+      <button class="submit-btn" onclick="isiSaldo()">Tambah</button>
+      <button class="close-btn" onclick="closeTopUp()">Tutup</button>
+    </div>
+  </div>
+
+  <!-- Modal Kirim Uang -->
+  <div id="sendMoneyModal" class="modal">
+    <div class="modal-content">
+      <h3>Kirim Uang</h3>
+      <p>Kirim ke:</p>
+      <div>
+        <button class="btn-option" onclick="selectBank('Mandiri')">Mandiri</button>
+        <button class="btn-option" onclick="selectBank('BCA')">BCA</button>
+        <button class="btn-option" onclick="selectBank('BRI')">BRI</button>
+      </div>
+      <p>Pilih nominal:</p>
+      <div>
+        <button class="btn-option" onclick="selectAmount(100000)">100.000</button>
+        <button class="btn-option" onclick="selectAmount(200000)">200.000</button>
+      </div>
+      <input type="number" id="customSendAmount" placeholder="Nominal bebas">
+      <button class="submit-btn" onclick="kirimUang()">Kirim</button>
+      <button class="close-btn" onclick="closeSendMoney()">Tutup</button>
+    </div>
+  </div>
+
+  <!-- Modal Isi Pulsa -->
+  <div id="pulsaModal" class="modal">
+    <div class="modal-content">
+      <h3>Isi Pulsa</h3>
+      <p>Pilih nominal:</p>
+      <div>
+        <button class="btn-option" onclick="selectPulsa(5000)">5.000</button>
+        <button class="btn-option" onclick="selectPulsa(10000)">10.000</button>
+        <button class="btn-option" onclick="selectPulsa(15000)">15.000</button>
+        <button class="btn-option" onclick="selectPulsa(50000)">50.000</button>
+        <button class="btn-option" onclick="selectPulsa(100000)">100.000</button>
+      </div>
+      <input type="number" id="customPulsaAmount" placeholder="Nominal bebas">
+      <button class="submit-btn" onclick="isiPulsa()">Kirim</button>
+      <button class="close-btn" onclick="closePulsa()">Tutup</button>
+    </div>
+  </div>
+
+  <script>
+    let saldo = 0;
+    let saldoVisible = true;
+    let selectedBank = null;
+    let selectedAmount = null;
+    let selectedPulsa = null;
+
+    function updateSaldo() {
+      document.getElementById("saldo").textContent = saldoVisible ? `Rp ${saldo.toLocaleString()}` : "•••••••";
+    }
+
+    function toggleSaldo() {
+      saldoVisible = !saldoVisible;
+      updateSaldo();
+      const btn = document.querySelector(".toggle-btn");
+      btn.textContent = saldoVisible ? "Sembunyikan Saldo" : "Tampilkan Saldo";
+    }
+
+    // ===== Isi Saldo =====
+    function openTopUp() { document.getElementById("topUpModal").style.display = "flex"; }
+    function closeTopUp() { document.getElementById("topUpModal").style.display = "none"; }
+    function isiSaldo() {
+      const amount = parseInt(document.getElementById("topUpAmount").value);
+      if (!isNaN(amount) && amount > 0) {
+        saldo += amount;
+        updateSaldo();
+        closeTopUp();
+      } else { alert("Masukkan jumlah saldo yang valid!"); }
+    }
+
+    // ===== Kirim Uang =====
+    function openSendMoney() {
+      document.getElementById("sendMoneyModal").style.display = "flex";
+      selectedBank = null; selectedAmount = null;
+      document.getElementById("customSendAmount").value = "";
+    }
+    function closeSendMoney() { document.getElementById("sendMoneyModal").style.display = "none"; }
+    function selectBank(bank) {
+      selectedBank = bank;
+      document.querySelectorAll("#sendMoneyModal .btn-option").forEach(b => b.classList.remove("selected"));
+      event.target.classList.add("selected");
+    }
+    function selectAmount(amount) {
+      selectedAmount = amount;
+      document.getElementById("customSendAmount").value = "";
+      event.target.classList.add("selected");
+    }
+    function kirimUang() {
+      let amount = selectedAmount || parseInt(document.getElementById("customSendAmount").value);
+      if (!selectedBank) { alert("Pilih bank terlebih dahulu!"); return; }
+      if (!amount || amount <= 0) { alert("Masukkan nominal yang valid!"); return; }
+      if (saldo < amount) { alert("Saldo tidak cukup!"); return; }
+      saldo -= amount;
+      updateSaldo();
+      alert(`Berhasil kirim Rp${amount.toLocaleString()} ke Bank ${selectedBank}`);
+      closeSendMoney();
+    }
+
+    // ===== Isi Pulsa =====
+    function openPulsa() {
+      document.getElementById("pulsaModal").style.display = "flex";
+      selectedPulsa = null;
+      document.getElementById("customPulsaAmount").value = "";
+    }
+    function closePulsa() { document.getElementById("pulsaModal").style.display = "none"; }
+    function selectPulsa(amount) {
+      selectedPulsa = amount;
+      document.getElementById("customPulsaAmount").value = "";
+      event.target.classList.add("selected");
+    }
+    function isiPulsa() {
+      let amount = selectedPulsa || parseInt(document.getElementById("customPulsaAmount").value);
+      if (!amount || amount <= 0) { alert("Masukkan nominal pulsa yang valid!"); return; }
+      if (saldo < amount) { alert("Saldo tidak cukup!"); return; }
+      saldo -= amount;
+      updateSaldo();
+      alert(`Berhasil isi pulsa Rp${amount.toLocaleString()}`);
+      closePulsa();
+    }
+
+    // ===== Default =====
+    function transaksi(nama) {
+      if (saldo <= 0) { alert("Mohon isi saldo untuk bisa transaksi"); }
+      else { alert(`Transaksi ${nama} berhasil`); }
+    }
+    updateSaldo();
+  </script>
+</body>
+</html>
+
